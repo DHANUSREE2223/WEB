@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Insights & Safety</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container wide">
+        {% if app_info %}
+        <!-- DYNAMIC APP GUIDE (Gamma AI, Google, etc.) -->
+        <img src="{{ app_info.logo }}" width="64" height="64" style="margin-bottom: 10px;">
+        <h2>About {{ app_info.name }}</h2>
+        <p>{{ app_info.purpose }}</p>
+
+        <div class="card">
+            <h3>👥 Target Audience</h3>
+            <p>{{ app_info.audience }}</p>
+        </div>
+
+        <div class="card">
+            <h3>🧭 How to Use</h3>
+            <ul class="feature-list" style="padding-left: 20px;">
+                {% for step in app_info.usage %}
+                <li>{{ step }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3>🛡️ Security Guide: Threat Prevention</h3>
+            <ul class="feature-list" style="padding-left: 20px;">
+                {% for tip in app_info.safety_tips %}
+                <li>{{ tip }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        {% else %}
+        <!-- DEFAULT GENERIC SAFETY GUIDE -->
+        <h2>🛡️ Web Safety Guide</h2>
+        <p>How to browse safely and understand URL risks.</p>
+
+        <div class="card">
+            <h3>❓ "Is this URL Safe?"</h3>
+            <p>When you encounter a new website, ask yourself:</p>
+            <ul class="feature-list" style="padding-left: 20px;">
+                <li><b>Do I know this domain?</b> (e.g., <i>google.com</i> vs <i>gooogle-login.com</i>)</li>
+                <li><b>Is it HTTPS?</b> Look for the lock icon 🔒.</li>
+                <li><b>Is it urgent?</b> Phishing often scares you to make you click fast.</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h3>🔍 Understanding Results</h3>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;">
+                <div style="flex:1; padding: 10px; border-left: 4px solid #b91c1c; background: #fef2f2;">
+                    <h4 style="color:#b91c1c">Phishing</h4>
+                    <p style="font-size:0.9rem;">Mimics real sites. Do not interact.</p>
+                </div>
+                <div style="flex:1; padding: 10px; border-left: 4px solid #d97706; background: #fffbeb;">
+                    <h4 style="color:#d97706">Suspicious</h4>
+                    <p style="font-size:0.9rem;">Odd characteristics. Proceed with caution.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="links">
+            <a href="/detect">⬅️ Back to Analysis</a>
+        </div>
+    </div>
+
+</body>
+
+</html>

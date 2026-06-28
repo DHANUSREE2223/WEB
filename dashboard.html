@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Risk Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="container wide">
+        <h2 id="dashTitle">📊 Risk Dashboard</h2>
+        <p id="dashSub">Comprehensive analysis and data breakdown.</p>
+
+        <!-- Main Chart Section -->
+        <div class="card" id="mainChartCard">
+            <h3 id="mainChartTitle">🛡️ Threat Level</h3>
+            <div style="max-height: 250px; margin: 0 auto; display: flex; justify-content: center;">
+                <canvas id="mainChart"></canvas>
+            </div>
+            <div style="text-align: center; margin-top: 10px;">
+                <p id="riskAdvice" style="font-weight: bold; margin-bottom: 5px;"></p>
+                <div style="font-size: 1.2rem;">Result: <b id="dashboardResult"></b></div>
+            </div>
+        </div>
+
+        <!-- Secondary Chart Section -->
+        <div class="card" id="secondaryChartCard">
+            <h3 id="secondaryChartTitle">🔍 Analysis Components</h3>
+            <div style="height: 300px;">
+                <canvas id="secondaryChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Info Card -->
+        <div class="card" id="infoCard" style="border-left: 4px solid var(--primary-color);">
+            <h3 id="infoTitle">🌐 Identification</h3>
+            <div id="infoContent">
+                <!-- Dynamic Content -->
+            </div>
+        </div>
+
+        {% if app_info %}
+        <div class="card" id="guideCard" style="border-top: 2px solid #e5e7eb; margin-top: 20px;">
+            <div style="display: flex; align-items: center; gap: 15px;">
+                <img src="{{ app_info.logo }}" width="48" height="48"
+                    onerror="this.src='https://via.placeholder.com/48?text=?'">
+                <div>
+                    <h3>About {{ app_info.name }}</h3>
+                    <p style="font-size: 0.9rem;">{{ app_info.purpose }}</p>
+                </div>
+            </div>
+            <div style="margin-top: 10px;">
+                <h4>🛡️ Safety Checklist</h4>
+                <ul class="feature-list" style="padding-left: 20px; font-size: 0.85rem;">
+                    {% for tip in app_info.safety_tips %}
+                    <li>{{ tip|safe }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="links" style="margin-top: 30px;">
+            <button onclick="window.history.back()"
+                style="background: var(--primary-color); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 1rem; width: 100%; font-weight: bold;">🔙
+                Back to Results</button>
+        </div>
+    </div>
+
+    <script id="analysis-data" type="application/json">{{ data | safe }}</script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            let data;
+            try {
+                data = JSON.parse(document.getElementById('analysis-data').textContent);
+            } catch (e) { return; }
+
+            document.getElementById('riskAdvice').innerHTML = data.advice;
+            document.getElementById('dashboardResult').innerHTML = data.result;
+            document.getElementById('dashboardResult').style.color = data.threat === 'HIGH RISK' ? 'var(--danger-color)' : 'var(--success-color)';
+
+            if (data.type === 'email') {
+                renderEmailDash(data);
+            } else {
+                renderURLDash(data);
+            }
+        });
+
+        function renderEmailDash(data) {
+            document.getElementById('dashTitle').innerText = "✉️ Email Privacy Audit";
+            document.getElementById('dashSub').innerText = "Vulnerability and historical breach analysis.";
+            document.getElementById('mainChartTitle').innerText = "🛡️ Breach Exposure";
+
+            // Main Score Chart
+            const maxBreaches = 10;
+            const breachVal = Math.min(data.breach_count, maxBreaches);
+            const safeVal = Math.max(0, maxBreaches - breachVal);
+
+            new Chart(document.getElementById('mainChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Safe Buffer', 'Exposed Breaches'],
+                    datasets: [{
+                        data: [safeVal, breachVal],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
+                    }
+                }
+            });
+
+            // Secondary Chart: Privacy Risks
+            document.getElementById('secondaryChartTitle').innerText = "🧐 Personal Data at Risk";
+            new Chart(document.getElementById('secondaryChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Identity', 'Financial', 'Credentials', 'Media'],
+                    datasets: [{
+                        label: 'Risk Level',
+                        data: [
+                            data.privacy_risks.identity ? 100 : 20,
+                            data.privacy_risks.financial ? 100 : 10,
+                            data.privacy_risks.credentials ? 100 : 30,
+                            data.privacy_risks.media ? 100 : 15
+                        ],
+                        backgroundColor: [
+                            data.privacy_risks.identity ? '#ef4444' : '#e5e7eb',
+                            data.privacy_risks.financial ? '#ef4444' : '#e5e7eb',
+                            data.privacy_risks.credentials ? '#ef4444' : '#e5e7eb',
+                            data.privacy_risks.media ? '#ef4444' : '#e5e7eb'
+                        ]
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    scales: { x: { max: 100, display: false } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Add Categories and Legend to the secondary chart card
+            const legendDiv = document.createElement('div');
+            legendDiv.innerHTML = `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+                    <div class="card" style="margin:0; padding:8px; font-size:0.8rem; border: 2px solid ${data.privacy_risks.identity ? '#ef4444' : '#e5e7eb'}; background: ${data.privacy_risks.identity ? '#fff1f2' : '#fff'}">👤 Identity</div>
+                    <div class="card" style="margin:0; padding:8px; font-size:0.8rem; border: 2px solid ${data.privacy_risks.financial ? '#ef4444' : '#e5e7eb'}; background: ${data.privacy_risks.financial ? '#fff1f2' : '#fff'}">💳 Financial</div>
+                    <div class="card" style="margin:0; padding:8px; font-size:0.8rem; border: 2px solid ${data.privacy_risks.credentials ? '#ef4444' : '#e5e7eb'}; background: ${data.privacy_risks.credentials ? '#fff1f2' : '#fff'}">🔑 Credentials</div>
+                    <div class="card" style="margin:0; padding:8px; font-size:0.8rem; border: 2px solid ${data.privacy_risks.media ? '#ef4444' : '#e5e7eb'}; background: ${data.privacy_risks.media ? '#fff1f2' : '#fff'}">🖼️ Media</div>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.75rem; display: flex; gap: 15px; justify-content: center; border-top: 1px solid #eee; padding-top: 10px;">
+                    <span style="display: flex; align-items: center; gap: 5px;"><i style="width:10px; height:10px; background:#ef4444; display:inline-block; border-radius:2px;"></i> <b>Red:</b> Breached</span>
+                    <span style="display: flex; align-items: center; gap: 5px;"><i style="width:10px; height:10px; background:#10b981; display:inline-block; border-radius:2px;"></i> <b>Green:</b> Secure</span>
+                </div>
+            `;
+            document.getElementById('secondaryChartCard').appendChild(legendDiv);
+
+            // Info Card
+            document.getElementById('infoTitle').innerText = "📁 Audit Details";
+            document.getElementById('infoContent').innerHTML = `
+                <div class="card-row"><span>User Email:</span> <b>${data.email}</b></div>
+                <div class="card-row"><span>Total Breaches:</span> <b style="color:var(--danger-color)">${data.breach_count}</b></div>
+                <div class="card-row"><span>Safety Score:</span> <b style="color:var(--success-color)">${data.safe_score}%</b></div>
+                <div class="card-row"><span>First Exposed:</span> <b>${data.leaks[0] ? data.leaks[0].site : 'N/A'}</b></div>
+            `;
+            if (document.getElementById('guideCard')) document.getElementById('guideCard').classList.add('hidden');
+        }
+
+        function renderURLDash(data) {
+            document.getElementById('mainChartTitle').innerText = "🛡️ Danger Level";
+            new Chart(document.getElementById('mainChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Safe %', 'Phishing %'],
+                    datasets: [{
+                        data: [data.safe_score || data.safe, data.danger_score || data.dangerous],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } }
+                    }
+                }
+            });
+
+            document.getElementById('secondaryChartTitle').innerText = "🔍 Feature Analysis";
+            new Chart(document.getElementById('secondaryChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['Length', 'Domain', '@ Symbol', 'Hyphens', 'HTTPS'],
+                    datasets: [{
+                        label: 'Intensity',
+                        data: [
+                            Math.min(100, (data.features.length / 75) * 100),
+                            Math.min(100, (data.features.domain_len / 25) * 100),
+                            data.features.at_symbol ? 100 : 0,
+                            data.features.hyphens ? 100 : 0,
+                            data.features.https_status ? 0 : 100
+                        ],
+                        backgroundColor: '#6366f1'
+                    }]
+                },
+                options: {
+                    scales: { y: { max: 100, title: { display: true, text: 'Intensity %' } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const legendDiv = document.createElement('div');
+            legendDiv.innerHTML = `
+                <div style="margin-top: 15px; font-size: 0.75rem; display: flex; gap: 15px; justify-content: center; border-top: 1px solid #eee; padding-top: 10px;">
+                    <span style="display: flex; align-items: center; gap: 5px;"><i style="width:10px; height:10px; background:#6366f1; display:inline-block; border-radius:2px;"></i> <b>Intensity:</b> Higher means more suspicious</span>
+                </div>
+            `;
+            document.getElementById('secondaryChartCard').appendChild(legendDiv);
+
+            document.getElementById('infoContent').innerHTML = `
+                <div class="card-row"><span>URL:</span> <b style="word-break:break-all;">${data.url}</b></div>
+                <div class="card-row"><span>Domain:</span> <b>${data.domain}</b></div>
+                <div class="card-row"><span>Safety Score:</span> <b style="color:var(--success-color)">${data.safe_score}%</b></div>
+            `;
+        }
+    </script>
+</body>
+
+</html>

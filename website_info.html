@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Information & Safety Guide</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container wide">
+        <h2>ℹ️ Website Intelligence</h2>
+        <p>Detailed analysis and safety guide for this service.</p>
+
+        {% if app_info %}
+        <div class="card" style="border-left: 5px solid var(--primary-color);">
+            <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 15px;">
+                <img src="{{ app_info.logo }}" width="64" height="64"
+                    onerror="this.src='https://via.placeholder.com/64?text=?'"
+                    style="border-radius: 12px; box-shadow: var(--shadow-md); background: white; padding: 4px;">
+                <div>
+                    <h2 style="margin:0; font-size: 1.8rem;">{{ app_info.name }}</h2>
+                    <p style="color: var(--text-muted); margin: 2px 0 0 0; font-weight: 500;">Verified Intelligence</p>
+                </div>
+            </div>
+
+            <div style="margin-top: 10px;">
+                <h4 style="color: var(--primary-color); margin-bottom: 5px;">📝 Service Overview</h4>
+                <p style="font-size: 0.95rem;">{{ app_info.purpose }}</p>
+
+                <h4 style="color: var(--primary-color); margin-top: 15px; margin-bottom: 5px;">🚀 Usage Guide</h4>
+                <ul class="feature-list" style="padding-left: 0;">
+                    {% for step in app_info.usage %}
+                    <li>🔹 {{ step }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" style="border-top: 4px solid var(--success-color); background: #f0fdf4;">
+            <h3 style="color: var(--success-color); margin-top: 0;">🛡️ Threat Prevention Guide</h3>
+            <p style="font-size: 0.9rem;">Verified security steps for <b>{{ app_info.name }}</b>:</p>
+            <ul class="feature-list" style="padding-left: 0; font-size: 0.9rem;">
+                {% for tip in app_info.safety_tips %}
+                <li style="border-bottom: 1px dashed rgba(16,185,129,0.2);">{{ tip|safe }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <div class="card" style="border-left: 5px solid var(--warning-color);">
+            <h3>🌐 Unverified Domain Detection</h3>
+            <p>Our database does not contain a verified security profile for this domain. Proceed with caution.</p>
+            <div class="card-row"><span>Domain:</span> <b>{{ data.domain }}</b></div>
+            <div class="card-row"><span>Risk Verdict:</span> <b
+                    style="color: {{ 'var(--danger-color)' if data.threat == 'HIGH RISK' else 'var(--success-color)' }}">{{
+                    data.threat }}</b></div>
+        </div>
+
+        <div class="card" style="border-left: 5px solid var(--danger-color); background: #fef2f2;">
+            <h3 style="color: var(--danger-color); margin-top: 0;">⚠️ Critical Safety Protocol</h3>
+            <p style="font-size: 0.9rem; margin-bottom: 10px;">To avoid common vulnerabilities and phishing threats on
+                this unverified site:</p>
+            <ul class="feature-list" style="padding-left: 0; font-size: 0.9rem;">
+                <li>🔒 <b>Seal Check:</b> Verify the SSL certificate (Padlock icon) is valid and belongs to the expected
+                    entity.</li>
+                <li>❌ <b>Zero Trust Policy:</b> Never enter credentials, banking details, or Social Security numbers on
+                    a site you reached via a redirected link.</li>
+                <li>⚠️ <b>Domain Focus:</b> If you need to access a service, manually type the official address in your
+                    browser instead of clicking links.</li>
+                <li>✅ <b>MFA Protection:</b> Ensure Multi-Factor Authentication is enabled on your important accounts to
+                    mitigate the risk if your credentials are leaked.</li>
+                <li>🦠 <b>Malware Prevention:</b> Avoid downloading extensions or executable files from this domain
+                    unless you can verify their source independently.</li>
+            </ul>
+        </div>
+        {% endif %}
+
+        <div class="card" style="background: rgba(255,255,255,0.4); border-top: 2px solid #e2e8f0;">
+            <h3>📊 Analysis Metrics Summary</h3>
+            <div class="card-row"><span>Safety Confidence:</span> <b>{{ data.safe_score }}%</b></div>
+            <div class="card-row"><span>Threat Probability:</span> <b>{{ data.danger_score }}%</b></div>
+            <div class="card-row"><span>System Verdict:</span> <b
+                    style="color: {{ 'var(--danger-color)' if data.danger_score > 50 else 'var(--success-color)' }}">{{
+                    data.result }}</b></div>
+        </div>
+
+        <div class="links" style="margin-top: 30px;">
+            <button onclick="window.history.back()"
+                style="background: var(--primary-color); color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 1rem; width: 100%; font-weight: bold;">🔙
+                Back to Results</button>
+        </div>
+    </div>
+
+</body>
+
+</html>

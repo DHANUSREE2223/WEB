@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+    <div class="container wide">
+        <h2>🔍 Web Sentinel</h2>
+        <p>Enter a URL or Email Address to analyze safety and privacy risks.</p>
+
+        <input type="text" id="url" placeholder="https://example.com or user@email.com"
+            onkeydown="if(event.key==='Enter') checkInput()">
+        <button onclick="checkInput()">Analyze & Audit</button>
+
+        <div id="loading" class="hidden">
+            <p>Scanning for threats... ⏳</p>
+        </div>
+
+        <div id="output" class="hidden">
+            <!-- Results injected here -->
+        </div>
+
+        <div class="links">
+        </div>
+    </div>
+
+    <script>
+        async function checkInput() {
+            let input = document.getElementById("url").value;
+            if (!input) return alert("Please enter a URL or Email");
+
+            document.getElementById("loading").classList.remove("hidden");
+            document.getElementById("output").classList.add("hidden");
+            document.getElementById("output").innerHTML = "";
+
+            try {
+                let response = await fetch("/predict", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: "url=" + encodeURIComponent(input)
+                });
+
+                let data = await response.json();
+                if (data.type === "email") {
+                    renderEmailResults(data);
+                } else {
+                    renderURLResults(data);
+                }
+            } catch (error) {
+                alert("Error analyzing input. Please try again.");
+            } finally {
+                document.getElementById("loading").classList.add("hidden");
+            }
+        }
+
+        function renderEmailResults(data) {
+            let output = document.getElementById("output");
+            output.classList.remove("hidden");
+
+            let statusClass = data.danger_score > 50 ? "status-phishing" : (data.danger_score > 20 ? "status-suspicious" : "status-safe");
+            let leaksHtml = data.leaks.map(l => `<li>🛡️ <b>${l.site}:</b> ${l.details}</li>`).join("");
+
+            output.innerHTML = `
+                <div class="status-box ${statusClass}">
+                    <div style="font-size: 1.5rem; margin-bottom: 5px;">${data.result}</div>
+                    <div>Privacy Audit: ${data.threat}</div>
+                </div>
+
+                <div class="card">
+                    <h3>📧 Email Audit Report</h3>
+                    <div class="card-row"><span>Email:</span> <b>${data.email}</b></div>
+                    <div class="card-row"><span>Historical Exposure:</span> <b style="color:var(--danger-color)">${data.breach_count} Breaches Found</b></div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Safety Assessment</h3>
+                    <div class="card-row"><span>Identity Security:</span> <b>${data.safe_score}%</b></div>
+                    <div class="chart-container">
+                        <div class="bar-safe" style="width: ${data.safe_score}%"></div>
+                        <div class="bar-danger" style="width: ${data.danger_score}%"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size: 0.8rem; margin-top:5px;">
+                        <span style="color: var(--success-color)">🟢 Safe: ${data.safe_score}%</span>
+                        <span style="color: var(--danger-color)">🔴 Risk: ${data.danger_score}%</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📂 Compromised Data Categories</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                        <div class="card category-card" style="margin:0; padding:10px; border: 2px solid ${data.privacy_risks.identity ? 'var(--danger-color)' : '#e5e7eb'}; background: ${data.privacy_risks.identity ? '#fff1f2' : '#fff'}">
+                            👤 Identity Info
+                        </div>
+                        <div class="card category-card" style="margin:0; padding:10px; border: 2px solid ${data.privacy_risks.financial ? 'var(--danger-color)' : '#e5e7eb'}; background: ${data.privacy_risks.financial ? '#fff1f2' : '#fff'}">
+                            💳 Financial Data
+                        </div>
+                        <div class="card category-card" style="margin:0; padding:10px; border: 2px solid ${data.privacy_risks.credentials ? 'var(--danger-color)' : '#e5e7eb'}; background: ${data.privacy_risks.credentials ? '#fff1f2' : '#fff'}">
+                            🔑 Credentials
+                        </div>
+                        <div class="card category-card" style="margin:0; padding:10px; border: 2px solid ${data.privacy_risks.media ? 'var(--danger-color)' : '#e5e7eb'}; background: ${data.privacy_risks.media ? '#fff1f2' : '#fff'}">
+                            🖼️ Media/Photos
+                        </div>
+                    </div>
+                    <div style="margin-top: 15px; font-size: 0.85rem; display: flex; gap: 15px; justify-content: center; border-top: 1px solid #eee; padding-top: 10px;">
+                        <span style="display: flex; align-items: center; gap: 5px;"><i style="width:12px; height:12px; background:var(--danger-color); display:inline-block; border-radius:2px;"></i> <b>Red:</b> Breached</span>
+                        <span style="display: flex; align-items: center; gap: 5px;"><i style="width:12px; height:12px; background:#e5e7eb; display:inline-block; border-radius:2px;"></i> <b>Grey:</b> Secure</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🔍 Detailed Breach Trace</h3>
+                    <ul class="feature-list" style="text-align: left; padding-left: 10px;">
+                        ${leaksHtml || '<li>✅ No major public leaks found in our database.</li>'}
+                    </ul>
+                </div>
+
+                <div class="card" style="border-left: 4px solid var(--primary-color);">
+                    <h3>💡 Actionable Advice</h3>
+                    <p>${data.advice}</p>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button onclick="window.location.href='/dashboard'" style="background:var(--primary-color); flex: 1;">📊 Privacy Dashboard</button>
+                        <button onclick="window.location.href='/website-info'" style="background:var(--secondary-color, #6b7280); flex: 1;">ℹ️ Exposure Info</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderURLResults(data) {
+            let output = document.getElementById("output");
+            output.classList.remove("hidden");
+
+            let statusClass = "status-safe";
+            if (data.threat === "HIGH RISK") statusClass = "status-phishing";
+            else if (data.danger_score > 30) statusClass = "status-suspicious";
+
+            let reasonsHtml = data.reasons.map(r => `<li>⚠️ ${r}</li>`).join("");
+
+            output.innerHTML = `
+                <div class="status-box ${statusClass}">
+                    <div style="font-size: 1.5rem; margin-bottom: 5px;">${data.result}</div>
+                    <div>${data.threat}</div>
+                </div>
+
+                <div class="card">
+                    <h3>🌐 Website Card</h3>
+                    <div style="display:flex; align-items:center;">
+                        <img src="${data.favicon}" class="logo-preview" onerror="this.src='https://via.placeholder.com/48?text=?'">
+                        <div style="margin-left: 15px; width: 100%;">
+                            <div class="card-row"><span>Domain:</span> <b>${data.domain}</b></div>
+                            <div class="card-row"><span>Protocol:</span> <b>${data.details.https_status ? '🔒 HTTPS' : '❌ HTTP'}</b></div>
+                            <div class="card-row"><span>URL Length:</span> <b>${data.details.length} chars</b></div>
+                            <div class="card-row"><span>Suspicious Symbols:</span> <b>@: ${data.details.at_symbol} | Dots: ${data.details.dots || 0}</b></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>📊 Risk Analysis</h3>
+                    <div class="card-row"><span>Confidence Score:</span> <b>${data.confidence}%</b></div>
+                    <div class="chart-container">
+                        <div class="bar-safe" style="width: ${data.safe_score}%"></div>
+                        <div class="bar-danger" style="width: ${data.danger_score}%"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size: 0.8rem; margin-top:5px;">
+                        <span style="color: var(--success-color)">🟢 Safe: ${data.safe_score}%</span>
+                        <span style="color: var(--danger-color)">🔴 Phishing: ${data.danger_score}%</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>🧐 Reasoning & Diagnosis</h3>
+                    <ul class="feature-list" style="text-align: left; padding-left: 10px;">
+                        ${reasonsHtml}
+                    </ul>
+                </div>
+                
+                <div class="card" style="border-left: 4px solid var(--primary-color);">
+                    <h3>💡 Actionable Advice</h3>
+                    <p>${data.advice}</p>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button onclick="window.location.href='/dashboard'" style="background:var(--primary-color); flex: 1;">📊 Dashboard</button>
+                        <button onclick="window.location.href='/website-info'" style="background:var(--secondary-color, #6b7280); flex: 1;">ℹ️ Website Info</button>
+                    </div>
+                </div>
+
+                <div id="websiteInfo" class="card hidden" style="border-left: 4px solid #6b7280;">
+                    <h3>ℹ️ Website Breakdown</h3>
+                    <div class="card-row"><span>URL:</span> <b style="word-break: break-all;">${data.url || 'N/A'}</b></div>
+                    <div class="card-row"><span>Domain:</span> <b>${data.domain}</b></div>
+                    <div class="card-row"><span>Risk Level:</span> <b style="color: ${data.threat === 'HIGH RISK' ? 'var(--danger-color)' : 'var(--success-color)'}">${data.threat}</b></div>
+                    <div class="card-row"><span>Safety Score:</span> <b>${data.safe_score}%</b></div>
+                    <div class="card-row"><span>Phishing Score:</span> <b>${data.danger_score}%</b></div>
+                </div>
+            `;
+        }
+
+        function showInfo() {
+            document.getElementById("websiteInfo").classList.toggle("hidden");
+        }
+    </script>
+
+</body>
+
+</html>
